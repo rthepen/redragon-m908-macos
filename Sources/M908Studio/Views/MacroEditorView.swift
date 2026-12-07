@@ -15,11 +15,20 @@ struct MacroEditorView: View {
         HSplitView {
             // Left: 15 Macro Slots
             List(0..<15, id: \.self, selection: $selectedMacroIndex) { idx in
+                let m = appState.config.macros[idx]
                 HStack {
-                    Text("Macro \(idx + 1)")
-                        .fontWeight(selectedMacroIndex == idx ? .semibold : .regular)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Macro \(idx + 1)")
+                            .fontWeight(selectedMacroIndex == idx ? .semibold : .regular)
+                        if !m.events.isEmpty {
+                            Text(m.summary)
+                                .font(.caption2)
+                                .foregroundStyle(Color.accentColor)
+                                .lineLimit(1)
+                        }
+                    }
                     Spacer()
-                    Text("\(appState.config.macros[idx].events.count)/\(M908MemoryMap.maxMacroEvents)")
+                    Text("\(m.events.count)/\(M908MemoryMap.maxMacroEvents)")
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
                 }

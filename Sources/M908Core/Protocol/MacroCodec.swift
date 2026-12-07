@@ -95,20 +95,28 @@ public struct M908Macro: Equatable, Sendable, Identifiable {
         self.events = events
     }
 
-    /// Human-readable summary of what this macro fires (e.g. "⌘+C" or "A, B, Enter (6 events)").
+    /// Human-readable summary of what this macro fires (e.g. "Copy (⌘+C)" or "Type \"./ship.sh\"").
     public var summary: String {
         guard !events.isEmpty else { return "Empty macro" }
 
         var activeMods: [String] = []
         var parts: [String] = []
+        var typedChars: [String] = []
+        var onlyPlainTyping = true
 
         for ev in events {
             switch ev {
             case .keyDown(let code):
                 let name = HIDKeycodes.name(for: code)
                 if let mod = Self.modifierSymbol(for: name) {
+                    onlyPlainTyping = false
                     if !activeMods.contains(mod) { activeMods.append(mod) }
                 } else {
+                    if let ch = Self.printableChar(for: name), activeMods.isEmpty {
+                        typedChars.append(ch)
+                    } else {
+                        onlyPlainTyping = false
+                    }
                     let keyLabel = name.uppercased()
                     if activeMods.isEmpty {
                         parts.append(keyLabel)
@@ -122,17 +130,65 @@ public struct M908Macro: Equatable, Sendable, Identifiable {
                     activeMods.removeAll { $0 == mod }
                 }
             case .mouseDown(let btn):
+                onlyPlainTyping = false
                 parts.append("Mouse \(btn.rawValue.capitalized)")
             case .mouseUp, .delay:
                 break
             }
         }
 
+        if onlyPlainTyping && typedChars.count >= 2 {
+            let text = typedChars.joined()
+            return "Type \"\(text)\""
+        }
+
         if parts.isEmpty {
             return "\(events.count) event(s)"
         }
+
+        if parts.count == 1, let friendly = Self.friendlyShortcutName(for: parts[0]) {
+            return "\(friendly) (\(parts[0]))"
+        }
+
         let preview = parts.prefix(3).joined(separator: " → ")
         return parts.count > 3 ? "\(preview) … (\(events.count) ev)" : preview
+    }
+
+    private static func printableChar(for keyName: String) -> String? {
+        if keyName.count == 1 { return keyName }
+        switch keyName {
+        case "period": return "."
+        case "slash": return "/"
+        case "minus": return "-"
+        case "equal": return "="
+        case "space": return " "
+        case "comma": return ","
+        case "semicolon": return ";"
+        case "quote": return "'"
+        case "backslash": return "\\"
+        case "left_bracket": return "["
+        case "right_bracket": return "]"
+        case "grave": return "`"
+        default: return nil
+        }
+    }
+
+    private static func friendlyShortcutName(for combo: String) -> String? {
+        switch combo {
+        case "⌘+C": return "Copy"
+        case "⌘+V": return "Paste"
+        case "⌘+X": return "Cut"
+        case "⌘+Z": return "Undo"
+        case "⌘+Y": return "Redo"
+        case "⌘+A": return "Select All"
+        case "⌘+S": return "Save"
+        case "⌘+F": return "Find"
+        case "⌘+SPACE": return "Spotlight"
+        case "⌘+TAB": return "App Switcher"
+        case "⌃+⌘+⇧+4": return "Screenshot"
+        case "⇧+⌘+C": return "Copy Path / DevTools"
+        default: return nil
+        }
     }
 
     private static func modifierSymbol(for keyName: String) -> String? {
