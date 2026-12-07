@@ -130,32 +130,28 @@ struct MouseDiagramView: View {
     private func slotButton(_ slot: ButtonSlot, width: CGFloat, height: CGFloat, compact: Bool = false) -> some View {
         let isSelected = appState.selectedSlot == slot
         let action = profile.action(for: slot)
-        let macroDetail: String? = {
-            if case .macro(let idx, _, _) = action, idx >= 0, idx < appState.config.macros.count {
-                return appState.config.macros[idx].summary
+        let displayLabel: String = {
+            if case .macro(let idx, let repeatLoop, _) = action,
+               idx >= 0, idx < appState.config.macros.count {
+                let desc = appState.config.macros[idx].summary
+                return repeatLoop ? "\(desc) ↻" : desc
             }
-            return nil
+            return action.shortLabel
         }()
 
         return Button {
             appState.selectedSlot = slot
         } label: {
-            VStack(spacing: compact ? 1 : 3) {
+            VStack(spacing: compact ? 1 : 4) {
                 Text(slot.displayName)
                     .font(compact ? .caption2.bold() : .caption.bold())
-                    .foregroundStyle(isSelected ? Color.white : Color.secondary)
+                    .foregroundStyle(isSelected ? Color.white.opacity(0.85) : Color.secondary)
                     .lineLimit(1)
-                Text(action.shortLabel)
+                Text(displayLabel)
                     .font(compact ? .caption2 : .caption.weight(.semibold))
                     .foregroundStyle(isSelected ? Color.white : Color.primary)
-                    .lineLimit(1)
-                if let macroDetail, !compact {
-                    Text(macroDetail)
-                        .font(.caption2)
-                        .foregroundStyle(isSelected ? Color.white.opacity(0.85) : Color.accentColor)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.center)
-                }
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
             }
             .padding(5)
             .frame(width: width, height: height)
@@ -170,6 +166,6 @@ struct MouseDiagramView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("slot.\(slot.jsonKey)")
-        .accessibilityLabel("\(slot.displayName): \(action.shortLabel)")
+        .accessibilityLabel("\(slot.displayName): \(displayLabel)")
     }
 }

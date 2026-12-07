@@ -21,6 +21,15 @@ struct ButtonInspectorView: View {
         appState.selectedProfile.action(for: slot)
     }
 
+    private var currentActionDescription: String {
+        if case .macro(let idx, let repeatLoop, _) = currentAction,
+           idx >= 0, idx < appState.config.macros.count {
+            let desc = appState.config.macros[idx].summary
+            return repeatLoop ? "\(desc) ↻" : desc
+        }
+        return currentAction.shortLabel
+    }
+
     @State private var selectedKind: ActionKind = .key
     @State private var keyName: String = "a"
     @State private var modCmd = false
@@ -41,7 +50,7 @@ struct ButtonInspectorView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(slot.displayName)
                         .font(.title3.bold())
-                    Text("Current: \(currentAction.shortLabel)")
+                    Text("Current: \(currentActionDescription)")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -140,15 +149,12 @@ struct ButtonInspectorView: View {
 
         case .macro:
             VStack(alignment: .leading, spacing: 8) {
-                Picker("Macro Slot", selection: $macroIndex) {
+                Picker("Macro", selection: $macroIndex) {
                     ForEach(0..<15, id: \.self) { idx in
                         let m = appState.config.macros[idx]
-                        Text("Macro \(idx + 1): \(m.summary)").tag(idx)
+                        Text(m.events.isEmpty ? "Empty Slot (\(idx + 1))" : m.summary).tag(idx)
                     }
                 }
-                Text("Fires: \(appState.config.macros[macroIndex].summary)")
-                    .font(.caption.monospaced())
-                    .foregroundStyle(Color.accentColor)
                 Toggle("Repeat while held", isOn: $macroRepeat)
             }
 

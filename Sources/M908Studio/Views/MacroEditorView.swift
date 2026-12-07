@@ -17,16 +17,10 @@ struct MacroEditorView: View {
             List(0..<15, id: \.self, selection: $selectedMacroIndex) { idx in
                 let m = appState.config.macros[idx]
                 HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Macro \(idx + 1)")
-                            .fontWeight(selectedMacroIndex == idx ? .semibold : .regular)
-                        if !m.events.isEmpty {
-                            Text(m.summary)
-                                .font(.caption2)
-                                .foregroundStyle(Color.accentColor)
-                                .lineLimit(1)
-                        }
-                    }
+                    Text(m.events.isEmpty ? "Empty Slot" : m.summary)
+                        .fontWeight(selectedMacroIndex == idx ? .semibold : .regular)
+                        .foregroundStyle(m.events.isEmpty ? Color.secondary : Color.primary)
+                        .lineLimit(1)
                     Spacer()
                     Text("\(m.events.count)/\(M908MemoryMap.maxMacroEvents)")
                         .font(.caption.monospacedDigit())
@@ -34,13 +28,13 @@ struct MacroEditorView: View {
                 }
                 .tag(idx)
             }
-            .frame(minWidth: 190, maxWidth: 230)
+            .frame(minWidth: 210, maxWidth: 260)
 
             // Right: Event Timeline Editor
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Macro \(selectedMacroIndex + 1)")
+                        Text(macro.events.isEmpty ? "Empty Macro Slot" : macro.summary)
                             .font(.title2.bold())
                         Text("\(macro.events.count) of \(M908MemoryMap.maxMacroEvents) max onboard events")
                             .font(.caption)
