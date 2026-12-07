@@ -44,6 +44,8 @@ cat > "$CONTENTS_DIR/Info.plist" << 'PLIST'
     <string>14.0</string>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSInputMonitoringUsageDescription</key>
+    <string>M908 Studio needs Input Monitoring permission to communicate with the Redragon Impact M908 USB HID configuration interface.</string>
 </dict>
 </plist>
 PLIST

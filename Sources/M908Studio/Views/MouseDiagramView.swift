@@ -156,5 +156,7 @@ struct MouseDiagramView: View {
             )
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("slot.\(slot.jsonKey)")
+        .accessibilityLabel("\(slot.displayName): \(action.shortLabel)")
     }
 }

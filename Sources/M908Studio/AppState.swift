@@ -36,6 +36,7 @@ final class AppState {
     var isConnectedToHardware: Bool = false
     var isSimulated: Bool = true
     var deviceName: String = "Simulator Mode"
+    var lastConnectionError: String?
     var isBusy: Bool = false
 
     var statusMessage: String?
@@ -73,6 +74,23 @@ final class AppState {
     func connectAndRead() {
         isBusy = true
         errorMessage = nil
+        lastConnectionError = nil
+
+        if CommandLine.arguments.contains("--sim") {
+            let mock = MockM908Transport()
+            self.transport = mock
+            self.isConnectedToHardware = false
+            self.isSimulated = true
+            self.deviceName = "M908 Simulator (--sim)"
+            let loaded = (try? M908DeviceCodec.readConfig(from: mock)) ?? M908Config()
+            self.config = loaded
+            self.hardwareConfig = loaded
+            self.statusMessage = "Running in Simulator Mode (--sim)."
+            refreshBackups()
+            isBusy = false
+            return
+        }
+
         do {
             let hw = try IOKitM908Transport()
             self.transport = hw
@@ -85,16 +103,17 @@ final class AppState {
             self.selectedProfileIndex = loaded.activeProfile
             self.statusMessage = "Connected to Redragon Impact M908 (read-only sync complete)."
         } catch {
-            // Fall back cleanly to Simulator Mode
+            // Fall back cleanly to Simulator Mode, but preserve exact reason
             let mock = MockM908Transport()
             self.transport = mock
             self.isConnectedToHardware = false
             self.isSimulated = true
-            self.deviceName = "M908 Simulator (No Mouse Detected)"
+            self.lastConnectionError = error.localizedDescription
+            self.deviceName = "M908 Simulator (Fallback)"
             let loaded = (try? M908DeviceCodec.readConfig(from: mock)) ?? M908Config()
             self.config = loaded
             self.hardwareConfig = loaded
-            self.statusMessage = "No physical M908 detected — running in Simulator Mode."
+            self.statusMessage = "Simulator Mode — \(error.localizedDescription)"
         }
         refreshBackups()
         isBusy = false

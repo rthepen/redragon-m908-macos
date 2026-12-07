@@ -63,6 +63,7 @@ struct ButtonInspectorView: View {
                     Button("Apply to Button") {
                         applyToSlot()
                     }
+                    .accessibilityIdentifier("inspector.apply")
                     .buttonStyle(.borderedProminent)
 
                     Spacer()

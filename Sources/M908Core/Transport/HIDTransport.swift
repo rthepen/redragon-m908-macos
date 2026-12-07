@@ -52,9 +52,14 @@ public enum TransportError: LocalizedError, Sendable {
         case .deviceNotFound:
             return "Redragon Impact M908 (04d9:fc4d) configuration interface (0xFFA0) not found."
         case .openFailed(let kr):
-            return "Failed to open IOHIDDevice (IOReturn: 0x\(String(kr, radix: 16)))."
+            let hex = String(UInt32(bitPattern: kr), radix: 16, uppercase: true)
+            if kr == kIOReturnNotPermitted {
+                return "Permission denied opening IOHIDDevice (0x\(hex)). Grant Input Monitoring to M908 Studio in System Settings → Privacy & Security → Input Monitoring."
+            }
+            return "Failed to open IOHIDDevice (IOReturn: 0x\(hex))."
         case .reportFailed(let op, let kr):
-            return "HID \(op) failed (IOReturn: 0x\(String(kr, radix: 16)))."
+            let hex = String(UInt32(bitPattern: kr), radix: 16, uppercase: true)
+            return "HID \(op) failed (IOReturn: 0x\(hex))."
         case .unexpectedResponse(let msg):
             return "Unexpected HID response: \(msg)"
         case .invalidLength(let len):

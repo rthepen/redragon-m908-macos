@@ -20,6 +20,7 @@ struct MainView: View {
                 } label: {
                     Label("Read", systemImage: "arrow.clockwise")
                 }
+                .accessibilityIdentifier("toolbar.read")
                 .help("Re-read configuration from mouse")
                 .disabled(appState.isBusy)
 
@@ -47,12 +48,14 @@ struct MainView: View {
                 } label: {
                     Label("Paste JSON", systemImage: "doc.on.clipboard")
                 }
+                .accessibilityIdentifier("toolbar.pasteJSON")
                 .help("Paste & validate JSON from Gemini")
 
                 if appState.hasUnsavedChanges {
                     Button("Discard") {
                         appState.discardChanges()
                     }
+                    .accessibilityIdentifier("toolbar.discard")
                     .foregroundStyle(.secondary)
                 }
 
@@ -64,6 +67,7 @@ struct MainView: View {
                         systemImage: "square.and.arrow.down.on.square"
                     )
                 }
+                .accessibilityIdentifier("toolbar.write")
                 .buttonStyle(.borderedProminent)
                 .disabled(appState.isBusy || !appState.hasUnsavedChanges)
             }
@@ -146,6 +150,8 @@ struct MainView: View {
                                 .foregroundStyle(appState.selectedSection == section ? Color.accentColor : Color.primary)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("section.\(section.rawValue)")
+                        .accessibilityLabel(section.rawValue)
                     }
                 }
             }
@@ -188,6 +194,14 @@ struct MainView: View {
                 Text(msg)
                     .font(.callout)
                 Spacer()
+                if appState.lastConnectionError?.contains("0xE00002E2") == true {
+                    Button("Open Input Monitoring Settings") {
+                        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") {
+                            NSWorkspace.shared.open(url)
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                }
                 Button("Dismiss") { appState.statusMessage = nil }
                     .buttonStyle(.borderless)
             }
