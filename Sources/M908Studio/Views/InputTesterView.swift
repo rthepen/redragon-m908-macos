@@ -1,13 +1,66 @@
 import AppKit
+import IOKit.hid
 import SwiftUI
 
 struct CapturedInputEvent: Identifiable, Equatable {
     let id = UUID()
     let timestamp: Date
-    let category: String // "Mouse", "Scroll", "Keyboard", "Modifiers"
+    let category: String // "Mouse", "Scroll", "Keyboard", "Modifiers", "HID Consumer"
     let label: String
     let details: String
     let modifiers: String
+}
+
+final class HIDConsumerMonitor: @unchecked Sendable {
+    private var manager: IOHIDManager?
+    private let onEvent: @Sendable (String, UInt32, UInt32, Int) -> Void
+
+    init(onEvent: @escaping @Sendable (String, UInt32, UInt32, Int) -> Void) {
+        self.onEvent = onEvent
+    }
+
+    func start() {
+        stop()
+        let mgr = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
+        let matches: [[String: Any]] = [
+            [kIOHIDDeviceUsagePageKey as String: 0x0C], // Consumer Control
+            [kIOHIDDeviceUsagePageKey as String: 0x01, kIOHIDDeviceUsageKey as String: 0x80], // System Control
+        ]
+        IOHIDManagerSetDeviceMatchingMultiple(mgr, matches as CFArray)
+
+        let context = Unmanaged.passUnretained(self).toOpaque()
+        IOHIDManagerRegisterInputValueCallback(mgr, { ctx, _, _, value in
+            guard let ctx else { return }
+            let monitor = Unmanaged<HIDConsumerMonitor>.fromOpaque(ctx).takeUnretainedValue()
+            let elem = IOHIDValueGetElement(value)
+            let usagePage = IOHIDElementGetUsagePage(elem)
+            let usage = IOHIDElementGetUsage(elem)
+            let intVal = IOHIDValueGetIntegerValue(value)
+
+            guard usage > 0 && usage <= 0xFFFF else { return }
+            guard usagePage == 0x0C || usagePage == 0x01 else { return }
+
+            let device = IOHIDElementGetDevice(elem)
+            let product = (IOHIDDeviceGetProperty(device, kIOHIDProductKey as CFString) as? String) ?? "HID Device"
+            monitor.onEvent(product, usagePage, usage, intVal)
+        }, context)
+
+        IOHIDManagerScheduleWithRunLoop(mgr, CFRunLoopGetMain(), CFRunLoopMode.defaultMode.rawValue)
+        IOHIDManagerOpen(mgr, IOOptionBits(kIOHIDOptionsTypeNone))
+        self.manager = mgr
+    }
+
+    func stop() {
+        if let mgr = manager {
+            IOHIDManagerUnscheduleFromRunLoop(mgr, CFRunLoopGetMain(), CFRunLoopMode.defaultMode.rawValue)
+            IOHIDManagerClose(mgr, IOOptionBits(kIOHIDOptionsTypeNone))
+            self.manager = nil
+        }
+    }
+
+    deinit {
+        stop()
+    }
 }
 
 struct InputTesterView: View {
@@ -18,6 +71,7 @@ struct InputTesterView: View {
 
     @State private var localMonitor: Any?
     @State private var globalMonitor: Any?
+    @State private var hidMonitor: HIDConsumerMonitor?
 
     private var latestEvent: CapturedInputEvent? {
         events.first
@@ -27,9 +81,9 @@ struct InputTesterView: View {
         VStack(alignment: .leading, spacing: 18) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Live Input Tester (Mouse & Keyboard)")
+                    Text("Live Input Tester (Mouse, Keyboard & HID Media/Shortcut Keys)")
                         .font(.title2.bold())
-                    Text("Click any mouse button, scroll, or press any keyboard/side-button key to verify what macOS receives.")
+                    Text("Click any mouse button, scroll, or press any keyboard / Battletron shortcut key to inspect what macOS receives.")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -94,11 +148,11 @@ struct InputTesterView: View {
                         .background(badgeColor(for: ev.category).opacity(0.15))
                         .foregroundStyle(badgeColor(for: ev.category))
                         .clipShape(Capsule())
-                        .frame(width: 82, alignment: .center)
+                        .frame(width: 102, alignment: .center)
 
                     Text(ev.label)
                         .font(.system(.body, design: .monospaced).bold())
-                        .frame(minWidth: 150, alignment: .leading)
+                        .frame(minWidth: 180, alignment: .leading)
 
                     if !ev.modifiers.isEmpty {
                         Text(ev.modifiers)
@@ -125,6 +179,7 @@ struct InputTesterView: View {
         case "Mouse": return .blue
         case "Scroll": return .teal
         case "Keyboard": return .purple
+        case "HID Consumer": return .green
         default: return .orange
         }
     }
@@ -149,6 +204,14 @@ struct InputTesterView: View {
         globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: mask) { event in
             record(event)
         }
+
+        let hid = HIDConsumerMonitor { product, usagePage, usage, intVal in
+            Task { @MainActor in
+                recordHIDConsumer(product: product, usagePage: usagePage, usage: usage, intVal: intVal)
+            }
+        }
+        hid.start()
+        self.hidMonitor = hid
     }
 
     private func stopMonitoring() {
@@ -160,6 +223,24 @@ struct InputTesterView: View {
             NSEvent.removeMonitor(globalMonitor)
             self.globalMonitor = nil
         }
+        hidMonitor?.stop()
+        hidMonitor = nil
+    }
+
+    private func recordHIDConsumer(product: String, usagePage: UInt32, usage: UInt32, intVal: Int) {
+        guard !isPaused else { return }
+        if intVal == 0 && !showKeyUp { return }
+
+        let name = Self.consumerUsageName(usagePage: usagePage, usage: usage)
+        let suffix = intVal == 0 ? " (Up)" : ""
+        let ev = CapturedInputEvent(
+            timestamp: Date(),
+            category: "HID Consumer",
+            label: "\(name)\(suffix)",
+            details: String(format: "%@ • Page 0x%02X Usage 0x%04X", product, usagePage, usage),
+            modifiers: ""
+        )
+        appendEvent(ev)
     }
 
     private func record(_ event: NSEvent) {
@@ -239,10 +320,14 @@ struct InputTesterView: View {
         }
 
         if let captured {
-            events.insert(captured, at: 0)
-            if events.count > 100 {
-                events.removeLast(events.count - 100)
-            }
+            appendEvent(captured)
+        }
+    }
+
+    private func appendEvent(_ captured: CapturedInputEvent) {
+        events.insert(captured, at: 0)
+        if events.count > 100 {
+            events.removeLast(events.count - 100)
         }
     }
 
@@ -282,6 +367,37 @@ struct InputTesterView: View {
         default:
             let s = (event.charactersIgnoringModifiers ?? "").trimmingCharacters(in: .controlCharacters)
             return s.isEmpty ? "Key(\(event.keyCode))" : s.uppercased()
+        }
+    }
+
+    private static func consumerUsageName(usagePage: UInt32, usage: UInt32) -> String {
+        if usagePage == 0x01 {
+            switch usage {
+            case 0x81: return "System Power Down"
+            case 0x82: return "System Sleep"
+            case 0x83: return "System Wake Up"
+            default: return String(format: "System 0x%04X", usage)
+            }
+        }
+        switch usage {
+        case 0x00B5: return "Next Track"
+        case 0x00B6: return "Previous Track"
+        case 0x00B7: return "Stop"
+        case 0x00CD: return "Play / Pause"
+        case 0x00E2: return "Mute"
+        case 0x00E9: return "Volume Up"
+        case 0x00EA: return "Volume Down"
+        case 0x018A: return "Mail (AL Email Reader)"
+        case 0x0192: return "Calculator (AL Calculator)"
+        case 0x0194: return "Computer (AL Local Machine Browser)"
+        case 0x0221: return "Search (AC Search)"
+        case 0x0223: return "Home (AC Home)"
+        case 0x0224: return "Browser Back (AC Back)"
+        case 0x0225: return "Browser Forward (AC Forward)"
+        case 0x0226: return "Browser Stop (AC Stop)"
+        case 0x0227: return "Browser Refresh (AC Refresh)"
+        case 0x022A: return "Bookmarks (AC Bookmarks)"
+        default: return String(format: "Consumer 0x%04X", usage)
         }
     }
 }
