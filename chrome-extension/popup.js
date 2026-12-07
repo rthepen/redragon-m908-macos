@@ -7,8 +7,12 @@ async function trigger(action) {
   if (res?.ok) {
     const parts = [];
     if (res.closedCount > 0) parts.push(`Closed ${res.closedCount} tab(s)`);
-    if (res.logResult) parts.push(`Copied ${res.logResult.count} log entries`);
-    statusEl.style.color = "#4ade80";
+    if (res.logResult?.restricted) {
+      parts.push(res.logResult.note);
+    } else if (res.logResult) {
+      parts.push(`Copied ${res.logResult.count} log entries`);
+    }
+    statusEl.style.color = res.logResult?.restricted ? "#fbbf24" : "#4ade80";
     statusEl.textContent = parts.length > 0 ? parts.join(" • ") : "Done";
   } else {
     statusEl.style.color = "#f87171";

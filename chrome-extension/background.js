@@ -15,9 +15,19 @@ async function closeOtherTabsInWindow(windowId, keepTabId) {
   return toClose.length;
 }
 
-async function copyDebugLogFromTab(tabId) {
+async function copyDebugLogFromTab(tab) {
+  const url = tab.url || "";
+  if (!/^https?:|^file:/i.test(url)) {
+    return {
+      count: 0,
+      length: 0,
+      restricted: true,
+      note: "Chrome restricts script access on internal pages (e.g. chrome://). Open a normal website tab to copy its debug log."
+    };
+  }
+
   const results = await chrome.scripting.executeScript({
-    target: { tabId },
+    target: { tabId: tab.id },
     world: "MAIN",
     func: async () => {
       const logs = Array.isArray(window.__m908DebugLogs) ? window.__m908DebugLogs : [];
@@ -71,7 +81,7 @@ async function handleAction(actionName) {
   }
 
   if (actionName === "copy-debug-log" || actionName === "close-and-copy-debug") {
-    logResult = await copyDebugLogFromTab(activeTab.id);
+    logResult = await copyDebugLogFromTab(activeTab);
   }
 
   await flashBadge(logResult ? `${logResult.count}` : `-${closedCount}`);
