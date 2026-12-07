@@ -227,7 +227,7 @@ public enum ButtonAction: Equatable, Sendable {
             return [0x8F, mods.rawValue, code, 0x00]
         case .media(let media): return [0x8E, 0x01, media.consumerByte, 0x00]
         case .rapidFire(let target, let repeats, let delayMs):
-            let delayUnit = UInt8(max(1, min(255, delayMs / 10)))
+            let delayUnit = UInt8(max(0, min(255, delayMs / 10)))
             return [0x99, target.firmwareByte, repeats, delayUnit]
         case .macro(let index, let repeatLoop, let count):
             let idxByte = UInt8(max(0, min(14, index))) | (repeatLoop ? 0x80 : 0x00)
