@@ -201,6 +201,7 @@ public struct M908Macro: Equatable, Sendable, Identifiable {
         case "⌥+⇧+W", "Alt+⇧+W": return "Close Other Tabs"
         case "⌥+⇧+L", "Alt+⇧+L": return "Copy Debug Log"
         case "⌥+⇧+S", "Alt+⇧+S": return "Speak Selection"
+        case "⌘+BACKSPACE", "⊞+BACKSPACE": return "Move to Trash"
         default: return nil
         }
     }
