@@ -154,6 +154,15 @@ struct MainView: View {
                         .accessibilityLabel(section.rawValue)
                     }
                 }
+
+                Section("Keyboard Display") {
+                    Picker("Layout", selection: $appState.keyboardStyle) {
+                        ForEach(KeyboardLabelStyle.allCases, id: \.self) { style in
+                            Text(style.displayName).tag(style)
+                        }
+                    }
+                    .pickerStyle(.menu)
+                }
             }
             .listStyle(.sidebar)
 
@@ -228,7 +237,7 @@ struct MainView: View {
         case .macros:
             MacroEditorView(appState: appState)
         case .inputTester:
-            InputTesterView()
+            InputTesterView(keyboardStyle: appState.keyboardStyle)
         case .backupsJSON:
             BackupsView(appState: appState)
         }

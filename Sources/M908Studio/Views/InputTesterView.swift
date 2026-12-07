@@ -1,5 +1,6 @@
 import AppKit
 import IOKit.hid
+import M908Core
 import SwiftUI
 
 struct CapturedInputEvent: Identifiable, Equatable {
@@ -64,6 +65,7 @@ final class HIDConsumerMonitor: @unchecked Sendable {
 }
 
 struct InputTesterView: View {
+    var keyboardStyle: KeyboardLabelStyle = .windows
     @State private var events: [CapturedInputEvent] = []
     @State private var isPaused: Bool = false
     @State private var interceptKeysInWindow: Bool = true
@@ -333,16 +335,24 @@ struct InputTesterView: View {
 
     private func formatModifiers(_ flags: NSEvent.ModifierFlags) -> String {
         var parts: [String] = []
-        if flags.contains(.command) { parts.append("⌘ Cmd") }
-        if flags.contains(.control) { parts.append("⌃ Ctrl") }
-        if flags.contains(.option) { parts.append("⌥ Opt") }
-        if flags.contains(.shift) { parts.append("⇧ Shift") }
+        switch keyboardStyle {
+        case .windows:
+            if flags.contains(.control) { parts.append("Ctrl") }
+            if flags.contains(.option) { parts.append("Alt") }
+            if flags.contains(.shift) { parts.append("⇧") }
+            if flags.contains(.command) { parts.append("⊞") }
+        case .mac:
+            if flags.contains(.command) { parts.append("⌘ Cmd") }
+            if flags.contains(.control) { parts.append("⌃ Ctrl") }
+            if flags.contains(.option) { parts.append("⌥ Opt") }
+            if flags.contains(.shift) { parts.append("⇧ Shift") }
+        }
         return parts.joined(separator: " + ")
     }
 
     private func readableKeyName(_ event: NSEvent) -> String {
         switch event.keyCode {
-        case 36: return "Return"
+        case 36: return "↵"
         case 48: return "Tab"
         case 49: return "Space"
         case 51: return "Backspace"

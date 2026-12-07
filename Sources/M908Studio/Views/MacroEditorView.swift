@@ -17,7 +17,7 @@ struct MacroEditorView: View {
             List(0..<15, id: \.self, selection: $selectedMacroIndex) { idx in
                 let m = appState.config.macros[idx]
                 HStack {
-                    Text(m.events.isEmpty ? "Empty Slot" : m.summary)
+                    Text(m.events.isEmpty ? "Empty Slot" : m.summary(style: appState.keyboardStyle))
                         .fontWeight(selectedMacroIndex == idx ? .semibold : .regular)
                         .foregroundStyle(m.events.isEmpty ? Color.secondary : Color.primary)
                         .lineLimit(1)
@@ -34,7 +34,7 @@ struct MacroEditorView: View {
             VStack(alignment: .leading, spacing: 16) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(macro.events.isEmpty ? "Empty Macro Slot" : macro.summary)
+                        Text(macro.events.isEmpty ? "Empty Macro Slot" : macro.summary(style: appState.keyboardStyle))
                             .font(.title2.bold())
                         Text("\(macro.events.count) of \(M908MemoryMap.maxMacroEvents) max onboard events")
                             .font(.caption)

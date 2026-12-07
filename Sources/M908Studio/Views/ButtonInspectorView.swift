@@ -24,10 +24,10 @@ struct ButtonInspectorView: View {
     private var currentActionDescription: String {
         if case .macro(let idx, let repeatLoop, _) = currentAction,
            idx >= 0, idx < appState.config.macros.count {
-            let desc = appState.config.macros[idx].summary
+            let desc = appState.config.macros[idx].summary(style: appState.keyboardStyle)
             return repeatLoop ? "\(desc) ↻" : desc
         }
-        return currentAction.shortLabel
+        return currentAction.shortLabel(style: appState.keyboardStyle)
     }
 
     @State private var selectedKind: ActionKind = .key
@@ -118,11 +118,11 @@ struct ButtonInspectorView: View {
                     .foregroundStyle(.secondary)
 
                 HStack {
-                    Toggle("⌘ Cmd", isOn: $modCmd)
-                    Toggle("⌃ Ctrl", isOn: $modCtrl)
+                    Toggle(appState.keyboardStyle == .windows ? "⊞ Win" : "⌘ Cmd", isOn: $modCmd)
+                    Toggle(appState.keyboardStyle == .windows ? "Ctrl" : "⌃ Ctrl", isOn: $modCtrl)
                 }
                 HStack {
-                    Toggle("⌥ Opt", isOn: $modOpt)
+                    Toggle(appState.keyboardStyle == .windows ? "Alt" : "⌥ Opt", isOn: $modOpt)
                     Toggle("⇧ Shift", isOn: $modShift)
                 }
             }
@@ -152,7 +152,7 @@ struct ButtonInspectorView: View {
                 Picker("Macro", selection: $macroIndex) {
                     ForEach(0..<15, id: \.self) { idx in
                         let m = appState.config.macros[idx]
-                        Text(m.events.isEmpty ? "Empty Slot (\(idx + 1))" : m.summary).tag(idx)
+                        Text(m.events.isEmpty ? "Empty Slot (\(idx + 1))" : m.summary(style: appState.keyboardStyle)).tag(idx)
                     }
                 }
                 Toggle("Repeat while held", isOn: $macroRepeat)

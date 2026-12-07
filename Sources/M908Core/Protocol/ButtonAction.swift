@@ -86,6 +86,18 @@ public enum ButtonSlot: Int, Codable, CaseIterable, Sendable, Identifiable {
     }
 }
 
+public enum KeyboardLabelStyle: String, Codable, CaseIterable, Sendable {
+    case windows
+    case mac
+
+    public var displayName: String {
+        switch self {
+        case .windows: return "Windows (⊞ / Alt / ⇧)"
+        case .mac: return "Mac (⌘ / ⌥ / ⇧)"
+        }
+    }
+}
+
 /// Modifier flags for keyboard combo actions (`8F <mods> <key> 00`).
 public struct KeyModifiers: OptionSet, Codable, Hashable, Sendable {
     public let rawValue: UInt8
@@ -102,6 +114,23 @@ public struct KeyModifiers: OptionSet, Codable, Hashable, Sendable {
         if contains(.ctrl) { result.append("ctrl") }
         if contains(.alt) { result.append("opt") }
         if contains(.shift) { result.append("shift") }
+        return result
+    }
+
+    public func displaySymbols(style: KeyboardLabelStyle) -> [String] {
+        var result: [String] = []
+        switch style {
+        case .windows:
+            if contains(.ctrl) { result.append("Ctrl") }
+            if contains(.alt) { result.append("Alt") }
+            if contains(.shift) { result.append("⇧") }
+            if contains(.cmd) { result.append("⊞") }
+        case .mac:
+            if contains(.ctrl) { result.append("⌃") }
+            if contains(.alt) { result.append("⌥") }
+            if contains(.shift) { result.append("⇧") }
+            if contains(.cmd) { result.append("⌘") }
+        }
         return result
     }
 
@@ -286,6 +315,10 @@ public enum ButtonAction: Equatable, Sendable {
     }
 
     public var shortLabel: String {
+        shortLabel(style: .windows)
+    }
+
+    public func shortLabel(style: KeyboardLabelStyle) -> String {
         switch self {
         case .leftClick: return "Left Click"
         case .rightClick: return "Right Click"
@@ -293,11 +326,18 @@ public enum ButtonAction: Equatable, Sendable {
         case .back: return "Back"
         case .forward: return "Forward"
         case .special(let sp): return sp.displayName
-        case .key(let code): return HIDKeycodes.name(for: code).uppercased()
+        case .key(let code):
+            let name = HIDKeycodes.name(for: code)
+            return name == "enter" ? "↵" : name.uppercased()
         case .keyCombo(let mods, let code):
-            let modStr = mods.names.map { $0.capitalized }.joined(separator: "+")
-            let keyStr = HIDKeycodes.name(for: code).uppercased()
-            return modStr.isEmpty ? keyStr : "\(modStr)+\(keyStr)"
+            let modParts = mods.displaySymbols(style: style)
+            let rawName = HIDKeycodes.name(for: code)
+            let keyStr = rawName == "enter" ? "↵" : rawName.uppercased()
+            let combo = modParts.isEmpty ? keyStr : (modParts + [keyStr]).joined(separator: "+")
+            if let friendly = M908Macro.friendlyShortcutName(for: combo) {
+                return "\(friendly) (\(combo))"
+            }
+            return combo
         case .media(let m): return m.displayName
         case .rapidFire(let target, let repeats, _): return "Fire \(target.jsonName) ×\(repeats)"
         case .macro(let idx, let loop, _): return "Macro \(idx + 1)\(loop ? " ↻" : "")"

@@ -95,8 +95,12 @@ public struct M908Macro: Equatable, Sendable, Identifiable {
         self.events = events
     }
 
-    /// Human-readable summary of what this macro fires (e.g. "Copy (⌘+C)" or "Type \"./ship.sh\"").
+    /// Human-readable summary of what this macro fires (e.g. "Copy (⊞+C)" or "Type \"./ship.sh\"").
     public var summary: String {
+        summary(style: .windows)
+    }
+
+    public func summary(style: KeyboardLabelStyle) -> String {
         guard !events.isEmpty else { return "Empty macro" }
 
         var activeMods: [String] = []
@@ -108,7 +112,7 @@ public struct M908Macro: Equatable, Sendable, Identifiable {
             switch ev {
             case .keyDown(let code):
                 let name = HIDKeycodes.name(for: code)
-                if let mod = Self.modifierSymbol(for: name) {
+                if let mod = Self.modifierSymbol(for: name, style: style) {
                     onlyPlainTyping = false
                     if !activeMods.contains(mod) { activeMods.append(mod) }
                 } else {
@@ -117,7 +121,7 @@ public struct M908Macro: Equatable, Sendable, Identifiable {
                     } else {
                         onlyPlainTyping = false
                     }
-                    let keyLabel = name.uppercased()
+                    let keyLabel = name == "enter" ? "↵" : name.uppercased()
                     if activeMods.isEmpty {
                         parts.append(keyLabel)
                     } else {
@@ -126,7 +130,7 @@ public struct M908Macro: Equatable, Sendable, Identifiable {
                 }
             case .keyUp(let code):
                 let name = HIDKeycodes.name(for: code)
-                if let mod = Self.modifierSymbol(for: name) {
+                if let mod = Self.modifierSymbol(for: name, style: style) {
                     activeMods.removeAll { $0 == mod }
                 }
             case .mouseDown(let btn):
@@ -179,31 +183,45 @@ public struct M908Macro: Equatable, Sendable, Identifiable {
         }
     }
 
-    private static func friendlyShortcutName(for combo: String) -> String? {
+    public static func friendlyShortcutName(for combo: String) -> String? {
         switch combo {
-        case "⌘+C": return "Copy"
-        case "⌘+V": return "Paste"
-        case "⌘+X": return "Cut"
-        case "⌘+Z": return "Undo"
-        case "⌘+Y": return "Redo"
-        case "⌘+A": return "Select All"
-        case "⌘+S": return "Save"
-        case "⌘+F": return "Find"
-        case "⌘+SPACE": return "Spotlight"
-        case "⌘+TAB": return "App Switcher"
-        case "⌃+⌘+⇧+4": return "Screenshot"
-        case "⇧+⌘+C": return "Maccy"
+        case "⌘+C", "⊞+C": return "Copy"
+        case "⌘+V", "⊞+V": return "Paste"
+        case "⌘+X", "⊞+X": return "Cut"
+        case "⌘+Z", "⊞+Z": return "Undo"
+        case "⌘+Y", "⊞+Y": return "Redo"
+        case "⌘+A", "⊞+A": return "Select All"
+        case "⌘+S", "⊞+S": return "Save"
+        case "⌘+F", "⊞+F": return "Find"
+        case "⌘+SPACE", "⊞+SPACE": return "Spotlight"
+        case "⌘+TAB", "⊞+TAB": return "App Switcher"
+        case "⌃+⌘+⇧+4", "Ctrl+⊞+⇧+4": return "Screenshot"
+        case "⇧+⌘+C", "⇧+⊞+C": return "Maccy"
+        case "⌥+⇧+D", "Alt+⇧+D": return "Chrome Debug"
+        case "⌥+⇧+W", "Alt+⇧+W": return "Close Other Tabs"
+        case "⌥+⇧+L", "Alt+⇧+L": return "Copy Debug Log"
         default: return nil
         }
     }
 
-    private static func modifierSymbol(for keyName: String) -> String? {
-        switch keyName {
-        case "left_cmd", "right_cmd": return "⌘"
-        case "left_ctrl", "right_ctrl": return "⌃"
-        case "left_alt", "right_alt": return "⌥"
-        case "left_shift", "right_shift": return "⇧"
-        default: return nil
+    private static func modifierSymbol(for keyName: String, style: KeyboardLabelStyle) -> String? {
+        switch style {
+        case .windows:
+            switch keyName {
+            case "left_cmd", "right_cmd": return "⊞"
+            case "left_ctrl", "right_ctrl": return "Ctrl"
+            case "left_alt", "right_alt": return "Alt"
+            case "left_shift", "right_shift": return "⇧"
+            default: return nil
+            }
+        case .mac:
+            switch keyName {
+            case "left_cmd", "right_cmd": return "⌘"
+            case "left_ctrl", "right_ctrl": return "⌃"
+            case "left_alt", "right_alt": return "⌥"
+            case "left_shift", "right_shift": return "⇧"
+            default: return nil
+            }
         }
     }
 

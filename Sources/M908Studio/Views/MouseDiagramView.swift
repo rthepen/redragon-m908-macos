@@ -133,10 +133,10 @@ struct MouseDiagramView: View {
         let displayLabel: String = {
             if case .macro(let idx, let repeatLoop, _) = action,
                idx >= 0, idx < appState.config.macros.count {
-                let desc = appState.config.macros[idx].summary
+                let desc = appState.config.macros[idx].summary(style: appState.keyboardStyle)
                 return repeatLoop ? "\(desc) ↻" : desc
             }
-            return action.shortLabel
+            return action.shortLabel(style: appState.keyboardStyle)
         }()
 
         return Button {

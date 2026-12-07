@@ -34,6 +34,17 @@ final class AppState {
     var selectedProfileIndex: Int = 0
     var selectedSection: StudioSection = .buttons
     var selectedSlot: ButtonSlot = .side1
+    var keyboardStyle: KeyboardLabelStyle = {
+        if let raw = UserDefaults.standard.string(forKey: "keyboardLabelStyle"),
+           let parsed = KeyboardLabelStyle(rawValue: raw) {
+            return parsed
+        }
+        return .windows
+    }() {
+        didSet {
+            UserDefaults.standard.set(keyboardStyle.rawValue, forKey: "keyboardLabelStyle")
+        }
+    }
 
     var isConnectedToHardware: Bool = false
     var isSimulated: Bool = true
