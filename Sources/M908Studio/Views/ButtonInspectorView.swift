@@ -142,10 +142,13 @@ struct ButtonInspectorView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Picker("Macro Slot", selection: $macroIndex) {
                     ForEach(0..<15, id: \.self) { idx in
-                        let count = appState.config.macros[idx].events.count
-                        Text("Macro \(idx + 1) (\(count) events)").tag(idx)
+                        let m = appState.config.macros[idx]
+                        Text("Macro \(idx + 1): \(m.summary)").tag(idx)
                     }
                 }
+                Text("Fires: \(appState.config.macros[macroIndex].summary)")
+                    .font(.caption.monospaced())
+                    .foregroundStyle(Color.accentColor)
                 Toggle("Repeat while held", isOn: $macroRepeat)
             }
 

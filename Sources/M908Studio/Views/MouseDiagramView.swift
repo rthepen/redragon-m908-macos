@@ -90,21 +90,22 @@ struct MouseDiagramView: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("12-Button Thumb Grid (Side View)")
                 .font(.headline)
-            Text("Buttons 1–12 are arranged in 4 columns × 3 rows on the left side of the M908.")
+            Text("4 rows × 3 columns matching the physical M908 side layout, showing each button's function and macro payload.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
             let rows: [[ButtonSlot]] = [
-                [.side1, .side4, .side7, .side10],
-                [.side2, .side5, .side8, .side11],
-                [.side3, .side6, .side9, .side12],
+                [.side1, .side2, .side3],
+                [.side4, .side5, .side6],
+                [.side7, .side8, .side9],
+                [.side10, .side11, .side12],
             ]
 
             VStack(spacing: 10) {
                 ForEach(0..<rows.count, id: \.self) { r in
                     HStack(spacing: 10) {
                         ForEach(rows[r]) { slot in
-                            slotButton(slot, width: 88, height: 64)
+                            slotButton(slot, width: 128, height: 74)
                         }
                     }
                 }
@@ -129,22 +130,34 @@ struct MouseDiagramView: View {
     private func slotButton(_ slot: ButtonSlot, width: CGFloat, height: CGFloat, compact: Bool = false) -> some View {
         let isSelected = appState.selectedSlot == slot
         let action = profile.action(for: slot)
+        let macroDetail: String? = {
+            if case .macro(let idx, _, _) = action, idx >= 0, idx < appState.config.macros.count {
+                return appState.config.macros[idx].summary
+            }
+            return nil
+        }()
 
         return Button {
             appState.selectedSlot = slot
         } label: {
-            VStack(spacing: compact ? 1 : 4) {
+            VStack(spacing: compact ? 1 : 3) {
                 Text(slot.displayName)
                     .font(compact ? .caption2.bold() : .caption.bold())
                     .foregroundStyle(isSelected ? Color.white : Color.secondary)
                     .lineLimit(1)
                 Text(action.shortLabel)
-                    .font(compact ? .caption2 : .caption)
-                    .foregroundStyle(isSelected ? Color.white.opacity(0.95) : Color.primary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
+                    .font(compact ? .caption2 : .caption.weight(.semibold))
+                    .foregroundStyle(isSelected ? Color.white : Color.primary)
+                    .lineLimit(1)
+                if let macroDetail, !compact {
+                    Text(macroDetail)
+                        .font(.caption2)
+                        .foregroundStyle(isSelected ? Color.white.opacity(0.85) : Color.accentColor)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.center)
+                }
             }
-            .padding(4)
+            .padding(5)
             .frame(width: width, height: height)
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)

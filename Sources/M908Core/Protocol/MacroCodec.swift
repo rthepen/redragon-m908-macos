@@ -95,6 +95,56 @@ public struct M908Macro: Equatable, Sendable, Identifiable {
         self.events = events
     }
 
+    /// Human-readable summary of what this macro fires (e.g. "⌘+C" or "A, B, Enter (6 events)").
+    public var summary: String {
+        guard !events.isEmpty else { return "Empty macro" }
+
+        var activeMods: [String] = []
+        var parts: [String] = []
+
+        for ev in events {
+            switch ev {
+            case .keyDown(let code):
+                let name = HIDKeycodes.name(for: code)
+                if let mod = Self.modifierSymbol(for: name) {
+                    if !activeMods.contains(mod) { activeMods.append(mod) }
+                } else {
+                    let keyLabel = name.uppercased()
+                    if activeMods.isEmpty {
+                        parts.append(keyLabel)
+                    } else {
+                        parts.append((activeMods + [keyLabel]).joined(separator: "+"))
+                    }
+                }
+            case .keyUp(let code):
+                let name = HIDKeycodes.name(for: code)
+                if let mod = Self.modifierSymbol(for: name) {
+                    activeMods.removeAll { $0 == mod }
+                }
+            case .mouseDown(let btn):
+                parts.append("Mouse \(btn.rawValue.capitalized)")
+            case .mouseUp, .delay:
+                break
+            }
+        }
+
+        if parts.isEmpty {
+            return "\(events.count) event(s)"
+        }
+        let preview = parts.prefix(3).joined(separator: " → ")
+        return parts.count > 3 ? "\(preview) … (\(events.count) ev)" : preview
+    }
+
+    private static func modifierSymbol(for keyName: String) -> String? {
+        switch keyName {
+        case "left_cmd", "right_cmd": return "⌘"
+        case "left_ctrl", "right_ctrl": return "⌃"
+        case "left_alt", "right_alt": return "⌥"
+        case "left_shift", "right_shift": return "⇧"
+        default: return nil
+        }
+    }
+
     public func encodeSlotBytes() -> [UInt8] {
         var buffer = [UInt8](repeating: 0, count: M908MemoryMap.macroSlotBytes)
         for (i, event) in events.prefix(M908MemoryMap.maxMacroEvents).enumerated() {
