@@ -150,6 +150,12 @@ public struct M908Macro: Equatable, Sendable, Identifiable {
             return "\(friendly) (\(parts[0]))"
         }
 
+        if parts.count == 2,
+           let f1 = Self.friendlyShortcutName(for: parts[0]),
+           let f2 = Self.friendlyShortcutName(for: parts[1]) {
+            return "\(f1) & \(f2) (\(parts[0]) → \(parts[1]))"
+        }
+
         let preview = parts.prefix(3).joined(separator: " → ")
         return parts.count > 3 ? "\(preview) … (\(events.count) ev)" : preview
     }
