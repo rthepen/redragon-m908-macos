@@ -1,0 +1,121 @@
+import Foundation
+
+public enum MacroMouseButton: String, Codable, CaseIterable, Sendable {
+    case left
+    case right
+    case middle
+
+    public var firmwareByte: UInt8 {
+        switch self {
+        case .left: return 0x01
+        case .right: return 0x02
+        case .middle: return 0x04
+        }
+    }
+
+    public init?(firmwareByte: UInt8) {
+        switch firmwareByte {
+        case 0x01: self = .left
+        case 0x02: self = .right
+        case 0x04: self = .middle
+        default: return nil
+        }
+    }
+}
+
+/// A single 3-byte event inside an M908 onboard macro slot.
+public enum MacroEvent: Equatable, Sendable, Identifiable {
+    case keyDown(UInt8)
+    case keyUp(UInt8)
+    case mouseDown(MacroMouseButton)
+    case mouseUp(MacroMouseButton)
+    case delay(ms: Int) // Multiple of 10 ms (min 10 ms)
+
+    public var id: String {
+        switch self {
+        case .keyDown(let c): return "kd-\(c)"
+        case .keyUp(let c): return "ku-\(c)"
+        case .mouseDown(let b): return "md-\(b.rawValue)"
+        case .mouseUp(let b): return "mu-\(b.rawValue)"
+        case .delay(let ms): return "d-\(ms)"
+        }
+    }
+
+    public func encode() -> [UInt8] {
+        switch self {
+        case .keyDown(let code): return [0x84, code, 0x00]
+        case .keyUp(let code): return [0x04, code, 0x00]
+        case .mouseDown(let btn): return [0x81, btn.firmwareByte, 0x00]
+        case .mouseUp(let btn): return [0x01, btn.firmwareByte, 0x00]
+        case .delay(let ms):
+            let units = UInt16(max(1, min(65535, ms / 10)))
+            return [0x06, UInt8(units & 0xFF), UInt8((units >> 8) & 0xFF)]
+        }
+    }
+
+    public static func decode(_ bytes: [UInt8]) -> MacroEvent? {
+        guard bytes.count >= 3 else { return nil }
+        switch bytes[0] {
+        case 0x00: return nil
+        case 0x84: return .keyDown(bytes[1])
+        case 0x04: return .keyUp(bytes[1])
+        case 0x81:
+            guard let btn = MacroMouseButton(firmwareByte: bytes[1]) else { return nil }
+            return .mouseDown(btn)
+        case 0x01:
+            guard let btn = MacroMouseButton(firmwareByte: bytes[1]) else { return nil }
+            return .mouseUp(btn)
+        case 0x06:
+            let units = Int(bytes[1]) | (Int(bytes[2]) << 8)
+            return .delay(ms: max(10, units * 10))
+        default:
+            return nil
+        }
+    }
+
+    public var displayString: String {
+        switch self {
+        case .keyDown(let c): return "Key Down: \(HIDKeycodes.name(for: c).uppercased())"
+        case .keyUp(let c): return "Key Up: \(HIDKeycodes.name(for: c).uppercased())"
+        case .mouseDown(let b): return "Mouse Down: \(b.rawValue.capitalized)"
+        case .mouseUp(let b): return "Mouse Up: \(b.rawValue.capitalized)"
+        case .delay(let ms): return "Delay \(ms) ms"
+        }
+    }
+}
+
+public struct M908Macro: Equatable, Sendable, Identifiable {
+    public let index: Int // 0..14
+    public var events: [MacroEvent]
+
+    public var id: Int { index }
+
+    public init(index: Int, events: [MacroEvent] = []) {
+        self.index = index
+        self.events = events
+    }
+
+    public func encodeSlotBytes() -> [UInt8] {
+        var buffer = [UInt8](repeating: 0, count: M908MemoryMap.macroSlotBytes)
+        for (i, event) in events.prefix(M908MemoryMap.maxMacroEvents).enumerated() {
+            let encoded = event.encode()
+            buffer[i * 3] = encoded[0]
+            buffer[i * 3 + 1] = encoded[1]
+            buffer[i * 3 + 2] = encoded[2]
+        }
+        return buffer
+    }
+
+    public static func decodeSlotBytes(index: Int, _ bytes: [UInt8]) -> M908Macro {
+        var events: [MacroEvent] = []
+        let count = min(M908MemoryMap.maxMacroEvents, bytes.count / 3)
+        for i in 0..<count {
+            let slice = Array(bytes[(i * 3)..<(i * 3 + 3)])
+            if slice[0] == 0x00 { break }
+            if let ev = MacroEvent.decode(slice) {
+                events.append(ev)
+            }
+        }
+        return M908Macro(index: index, events: events)
+    }
+}
