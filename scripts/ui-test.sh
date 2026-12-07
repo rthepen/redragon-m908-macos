@@ -86,6 +86,13 @@ macroBtn.click();
 delay(0.3);
 assert(hasStaticText("max onboard events"), "Macros view rendered");
 
+// 3b. Navigate to Input Tester
+const testerBtn = findByIdentifier("section.Input Tester");
+assert(testerBtn !== null, "Found section.Input Tester");
+testerBtn.click();
+delay(0.3);
+assert(hasStaticText("Live Input Tester"), "Input Tester view rendered");
+
 // 4. Navigate to Backups & JSON
 const backupBtn = findByIdentifier("section.Backups & JSON");
 assert(backupBtn !== null, "Found section.Backups & JSON");

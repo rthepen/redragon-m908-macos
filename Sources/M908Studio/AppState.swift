@@ -9,6 +9,7 @@ enum StudioSection: String, CaseIterable, Identifiable {
     case dpiPolling = "DPI & Polling"
     case rgb = "RGB Lighting"
     case macros = "Macros"
+    case inputTester = "Input Tester"
     case backupsJSON = "Backups & JSON"
 
     var id: String { rawValue }
@@ -19,6 +20,7 @@ enum StudioSection: String, CaseIterable, Identifiable {
         case .dpiPolling: return "gauge.with.dots.needle.67percent"
         case .rgb: return "lightbulb.led"
         case .macros: return "keyboard"
+        case .inputTester: return "cursorarrow.click.2"
         case .backupsJSON: return "externaldrive.badge.checkmark"
         }
     }

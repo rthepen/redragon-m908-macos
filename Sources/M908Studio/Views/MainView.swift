@@ -227,6 +227,8 @@ struct MainView: View {
             RGBView(appState: appState)
         case .macros:
             MacroEditorView(appState: appState)
+        case .inputTester:
+            InputTesterView()
         case .backupsJSON:
             BackupsView(appState: appState)
         }
