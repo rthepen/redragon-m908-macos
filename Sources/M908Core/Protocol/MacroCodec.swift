@@ -192,7 +192,7 @@ public struct M908Macro: Equatable, Sendable, Identifiable {
         case "⌘+SPACE": return "Spotlight"
         case "⌘+TAB": return "App Switcher"
         case "⌃+⌘+⇧+4": return "Screenshot"
-        case "⇧+⌘+C": return "Copy Path / DevTools"
+        case "⇧+⌘+C": return "Maccy"
         default: return nil
         }
     }
