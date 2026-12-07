@@ -200,6 +200,7 @@ public struct M908Macro: Equatable, Sendable, Identifiable {
         case "⌥+⇧+D", "Alt+⇧+D": return "Chrome Debug"
         case "⌥+⇧+W", "Alt+⇧+W": return "Close Other Tabs"
         case "⌥+⇧+L", "Alt+⇧+L": return "Copy Debug Log"
+        case "⌥+⇧+S", "Alt+⇧+S": return "Speak Selection"
         default: return nil
         }
     }
