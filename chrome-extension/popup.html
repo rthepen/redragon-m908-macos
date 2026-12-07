@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>M908 Tab & Debug Log Helper</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      width: 300px;
+      margin: 0;
+      padding: 14px;
+      background: #18181b;
+      color: #f4f4f5;
+    }
+    h1 {
+      font-size: 14px;
+      margin: 0 0 10px 0;
+    }
+    button {
+      width: 100%;
+      padding: 9px 12px;
+      margin-bottom: 8px;
+      border: 1px solid #3f3f46;
+      border-radius: 8px;
+      background: #27272a;
+      color: #f4f4f5;
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    button.primary {
+      background: #2563eb;
+      border-color: #3b82f6;
+      font-weight: 600;
+    }
+    button:hover {
+      filter: brightness(1.12);
+    }
+    .kbd {
+      font-size: 11px;
+      opacity: 0.8;
+      font-family: ui-monospace, monospace;
+    }
+    #status {
+      font-size: 12px;
+      color: #4ade80;
+      min-height: 16px;
+      margin-top: 4px;
+    }
+    .footer {
+      margin-top: 8px;
+      font-size: 11px;
+      color: #a1a1aa;
+    }
+    a {
+      color: #60a5fa;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>Tab & Debug Log Helper</h1>
+
+  <button id="btn-both" class="primary">
+    <span>Close Other Tabs + Copy Log</span>
+    <span class="kbd">⌥⇧D</span>
+  </button>
+
+  <button id="btn-close">
+    <span>Close Other Tabs</span>
+    <span class="kbd">⌥⇧W</span>
+  </button>
+
+  <button id="btn-copy">
+    <span>Copy Full Debug Log</span>
+    <span class="kbd">⌥⇧L</span>
+  </button>
+
+  <div id="status"></div>
+
+  <div class="footer">
+    Customize shortcuts: <a href="#" id="open-shortcuts">chrome://extensions/shortcuts</a>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

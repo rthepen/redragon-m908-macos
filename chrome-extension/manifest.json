@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "M908 Tab & Debug Log Helper",
+  "version": "1.0.0",
+  "description": "Close other tabs and copy the full page debug log to clipboard with a single keyboard shortcut.",
+  "permissions": [
+    "tabs",
+    "scripting",
+    "activeTab",
+    "clipboardWrite"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "M908 Tab & Debug Log Helper"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content-main.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ],
+  "commands": {
+    "close-and-copy-debug": {
+      "suggested_key": {
+        "default": "Alt+Shift+D",
+        "mac": "Alt+Shift+D"
+      },
+      "description": "Close other tabs AND copy full debug log to clipboard"
+    },
+    "close-other-tabs": {
+      "suggested_key": {
+        "default": "Alt+Shift+W",
+        "mac": "Alt+Shift+W"
+      },
+      "description": "Close all other tabs in current window"
+    },
+    "copy-debug-log": {
+      "suggested_key": {
+        "default": "Alt+Shift+L",
+        "mac": "Alt+Shift+L"
+      },
+      "description": "Copy full debug log of active tab to clipboard"
+    }
+  }
+}
