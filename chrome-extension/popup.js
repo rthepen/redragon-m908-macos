@@ -1,5 +1,21 @@
 const statusEl = document.getElementById("status");
 
+async function writeClipboardFromPopup(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  }
+}
+
 async function trigger(action) {
   statusEl.style.color = "#a1a1aa";
   statusEl.textContent = "Running...";
@@ -10,7 +26,12 @@ async function trigger(action) {
     if (res.logResult?.restricted) {
       parts.push(res.logResult.note);
     } else if (res.logResult) {
-      parts.push(`Copied ${res.logResult.count} log entries`);
+      const copied = await writeClipboardFromPopup(res.logResult.text);
+      if (copied) {
+        parts.push(`Copied ${res.logResult.count} log entries`);
+      } else {
+        parts.push("Failed to write clipboard");
+      }
     }
     statusEl.style.color = res.logResult?.restricted ? "#fbbf24" : "#4ade80";
     statusEl.textContent = parts.length > 0 ? parts.join(" • ") : "Done";

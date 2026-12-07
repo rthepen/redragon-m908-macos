@@ -15,12 +15,12 @@ async function closeOtherTabsInWindow(windowId, keepTabId) {
   return toClose.length;
 }
 
-async function copyDebugLogFromTab(tab) {
+async function collectDebugLogFromTab(tab) {
   const url = tab.url || "";
   if (!/^https?:|^file:/i.test(url)) {
     return {
       count: 0,
-      length: 0,
+      text: "",
       restricted: true,
       note: "Chrome restricts script access on internal pages (e.g. chrome://). Open a normal website tab to copy its debug log."
     };
@@ -29,7 +29,7 @@ async function copyDebugLogFromTab(tab) {
   const results = await chrome.scripting.executeScript({
     target: { tabId: tab.id },
     world: "MAIN",
-    func: async () => {
+    func: () => {
       const logs = Array.isArray(window.__m908DebugLogs) ? window.__m908DebugLogs : [];
       const header = [
         `=== Chrome Debug Log ===`,
@@ -46,30 +46,31 @@ async function copyDebugLogFromTab(tab) {
         ? logs.map((l) => `[${l.ts}] [${l.level}] ${l.message}`).join("\n")
         : "(No console/error logs captured on this page yet. Reload page if extension was just installed.)";
 
-      const fullText = header + body;
-
-      try {
-        await navigator.clipboard.writeText(fullText);
-      } catch {
-        const ta = document.createElement("textarea");
-        ta.value = fullText;
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.focus();
-        ta.select();
-        document.execCommand("copy");
-        ta.remove();
-      }
-
-      return { count: logs.length, length: fullText.length };
+      return { count: logs.length, text: header + body };
     }
   });
 
-  return results?.[0]?.result ?? { count: 0, length: 0 };
+  return results?.[0]?.result ?? { count: 0, text: "" };
 }
 
-async function handleAction(actionName) {
+async function copyViaOffscreen(text) {
+  const existing = await chrome.offscreen.hasDocument();
+  if (!existing) {
+    await chrome.offscreen.createDocument({
+      url: "offscreen.html",
+      reasons: ["CLIPBOARD"],
+      justification: "Write active tab debug log to system clipboard on keyboard shortcut."
+    });
+  }
+  const res = await chrome.runtime.sendMessage({
+    target: "offscreen",
+    type: "copy",
+    text
+  });
+  return Boolean(res?.ok);
+}
+
+async function handleAction(actionName, copyInBackground) {
   const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!activeTab?.id) return { ok: false, error: "No active tab found." };
 
@@ -81,7 +82,10 @@ async function handleAction(actionName) {
   }
 
   if (actionName === "copy-debug-log" || actionName === "close-and-copy-debug") {
-    logResult = await copyDebugLogFromTab(activeTab);
+    logResult = await collectDebugLogFromTab(activeTab);
+    if (copyInBackground && logResult.text) {
+      await copyViaOffscreen(logResult.text);
+    }
   }
 
   await flashBadge(logResult ? `${logResult.count}` : `-${closedCount}`);
@@ -90,7 +94,7 @@ async function handleAction(actionName) {
 
 chrome.commands.onCommand.addListener(async (command) => {
   try {
-    await handleAction(command);
+    await handleAction(command, true);
   } catch (err) {
     console.error("Command failed:", err);
     await flashBadge("ERR", "#dc2626");
@@ -98,9 +102,10 @@ chrome.commands.onCommand.addListener(async (command) => {
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (message?.target === "offscreen") return;
   (async () => {
     try {
-      const res = await handleAction(message.action);
+      const res = await handleAction(message.action, false);
       sendResponse(res);
     } catch (err) {
       sendResponse({ ok: false, error: String(err) });
